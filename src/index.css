@@ -100,3 +100,12 @@ canvas {
   top: 0;
   left: 0;
 }
+
+.app-title {
+  text-align: center;
+  margin: 16px 0;
+  font-size: 22px;
+  font-weight: 600;
+  color: #e5e7eb;
+  letter-spacing: 0.5px;
+}

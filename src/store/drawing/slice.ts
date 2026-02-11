@@ -11,7 +11,7 @@ interface DrawingState {
 
 const initialState: DrawingState = {
   tool: "pen",
-  color: "#ff0000",
+  color: "#000000",
   strokeWidth: 3,
   enabled: true
 };
@@ -32,7 +32,6 @@ const drawingSlice = createSlice({
     toggleDrawing(state) {
       state.enabled = !state.enabled;
     },
-    clearCanvas() {} // handled by hook
   }
 });
 
@@ -41,7 +40,6 @@ export const {
   setColor,
   setStrokeWidth,
   toggleDrawing,
-  clearCanvas
 } = drawingSlice.actions;
 
 export default drawingSlice.reducer;

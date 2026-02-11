@@ -29,6 +29,24 @@ export default function useCanvasDrawing(
   }, [drawingState]);
 
   useEffect(() => {
+    updateCursor();
+  }, [drawingState.tool]);
+  
+  function updateCursor() {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const { tool } = configRef.current;
+
+    if (tool === "pen") {
+      canvas.style.cursor = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\"><text y=\"20\" font-size=\"20\">✏️</text></svg>') 0 20, auto";
+    } else if (tool === "eraser") {
+      canvas.style.cursor = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\"><text y=\"20\" font-size=\"20\">🧽</text></svg>') 0 20, auto";
+    } else {
+      canvas.style.cursor = "crosshair";
+    }
+  }
+  useEffect(() => {
     const canvas = canvasRef.current;
     const video = videoRef.current;
     if (!canvas || !video) return;
@@ -80,28 +98,46 @@ export default function useCanvasDrawing(
     }
 
     function redrawAll() {
-      if (canvas) {
-        ctx?.clearRect(0, 0, canvas.width, canvas.height);
-      }
+      const canvas = canvasRef.current;
+      if (!canvas) return;
 
+      ctx?.clearRect(0, 0, canvas.width, canvas.height);
 
       for (const stroke of strokesRef.current) {
         applyStyle(stroke);
+
         ctx?.beginPath();
-        stroke.points.forEach((p, i) =>
-          i === 0 ? ctx?.moveTo(p.x, p.y) : ctx?.lineTo(p.x, p.y)
-        );
+
+        stroke.points.forEach((p, i) => {
+          const scaledX = p.x * canvas.clientWidth;
+          const scaledY = p.y * canvas.clientHeight;
+
+          if (i === 0) {
+            ctx?.moveTo(scaledX, scaledY);
+          } else {
+            ctx?.lineTo(scaledX, scaledY);
+          }
+        });
+
         ctx?.stroke();
       }
     }
+
 
     function start(x: number, y: number) {
       const { tool, color, strokeWidth, enabled } = configRef.current;
       if (!enabled) return;
 
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+
+      const normX = x / canvas.clientWidth;
+      const normY = y / canvas.clientHeight;
+
       drawing = true;
+
       const stroke: Stroke = {
-        points: [{ x, y }],
+        points: [{ x: normX, y: normY }],
         tool,
         color,
         width: getStrokeWidth(tool, strokeWidth)
@@ -114,15 +150,29 @@ export default function useCanvasDrawing(
     function move(x: number, y: number) {
       if (!drawing || !currentStrokeRef.current) return;
 
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+
+      const normX = x / canvas.clientWidth;
+      const normY = y / canvas.clientHeight;
+
       const stroke = currentStrokeRef.current;
       const pts = stroke.points;
       const prev = pts[pts.length - 1];
-      pts.push({ x, y });
+
+      pts.push({ x: normX, y: normY });
 
       applyStyle(stroke);
+
       ctx?.beginPath();
-      ctx?.moveTo(prev.x, prev.y);
-      ctx?.lineTo(x, y);
+      ctx?.moveTo(
+        prev.x * canvas.clientWidth,
+        prev.y * canvas.clientHeight
+      );
+      ctx?.lineTo(
+        normX * canvas.clientWidth,
+        normY * canvas.clientHeight
+      );
       ctx?.stroke();
     }
 

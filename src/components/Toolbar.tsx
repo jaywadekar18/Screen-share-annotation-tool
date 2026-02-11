@@ -13,7 +13,7 @@ import {
 
 export default function Toolbar() {
   const dispatch = useDispatch();
-  const { tool, enabled } = useSelector((s: RootState) => s.drawing);
+  const { tool, enabled, color } = useSelector((s: RootState) => s.drawing);
   const isSharing = useSelector(
     (s: RootState) => s.screenShare.isSharing
   );
@@ -40,7 +40,7 @@ export default function Toolbar() {
         <option value="eraser">Eraser</option>
       </select>
 
-      <input type="color" onChange={e => dispatch(setColor(e.target.value))} />
+      <input type="color" value={color} onChange={e => dispatch(setColor(e.target.value))} />
 
       <input
         type="range"

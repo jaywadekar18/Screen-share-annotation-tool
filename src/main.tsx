@@ -7,7 +7,8 @@ import "./index.css";
 
 createRoot(document.getElementById("root")!).render(
   <Provider store={store}>
-    <Toolbar />
+    <h1 className="app-title">Screen Annotation Tool</h1>
     <ScreenShare />
+    <Toolbar />
   </Provider>
 );
