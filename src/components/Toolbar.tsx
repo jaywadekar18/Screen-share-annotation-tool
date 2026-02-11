@@ -4,7 +4,8 @@ import {
   setTool,
   setColor,
   setStrokeWidth,
-  toggleDrawing
+  toggleDrawing,
+  clearCanvas
 } from "../store/drawing/slice";
 import {
   startScreenShare,
@@ -48,6 +49,9 @@ export default function Toolbar() {
         max={20}
         onChange={e => dispatch(setStrokeWidth(+e.target.value))}
       />
+      <button onClick={() => dispatch(clearCanvas())}>
+        Clear
+      </button>
     </div>
   );
 }

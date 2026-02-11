@@ -3,7 +3,7 @@ import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 interface ScreenShareState {
   isSharing: boolean;
   error: string | null;
-  stream: MediaStream | null; // 🔑 add this
+  stream: MediaStream | null;
 }
 
 const initialState: ScreenShareState = {

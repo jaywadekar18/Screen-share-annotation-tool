@@ -11,19 +11,40 @@ type Stroke = {
   color: string;
   width: number;
 };
-
+const getImoji = (name: string) => {
+  const list = [
+    {
+      id: 1,
+      name: 'pen',
+      value: '🖋️'
+    },
+    {
+      id: 2,
+      name: 'eraser',
+      value: '🧽'
+    },
+    {
+      id: 3,
+      name: 'highlighter',
+      value: '✏️'
+    },
+  ]
+  const foundValue = list.find(d => d.name === name)?.value ?? 'crosshair'
+  return `url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\"><text y=\"20\" font-size=\"20\">${foundValue}</text></svg>') 0 20, auto`
+}
 export default function useCanvasDrawing(
   canvasRef: React.RefObject<HTMLCanvasElement | null>,
   videoRef: React.RefObject<HTMLVideoElement | null>
 ) {
   const drawingState = useSelector((s: RootState) => s.drawing);
+  const clearVersion = useSelector(
+  (state: RootState) => state.drawing.clearVersion
+);
 
-  // 🔑 Mutable refs so changing tool DOES NOT reset canvas
   const strokesRef = useRef<Stroke[]>([]);
   const currentStrokeRef = useRef<Stroke | null>(null);
   const configRef = useRef(drawingState);
 
-  // Keep config updated without rerunning effect
   useEffect(() => {
     configRef.current = drawingState;
   }, [drawingState]);
@@ -32,19 +53,31 @@ export default function useCanvasDrawing(
     updateCursor();
   }, [drawingState.tool]);
   
+  useEffect(() => {
+  strokesRef.current = [];
+  const canvas = canvasRef.current;
+  if (!canvas) return;
+
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  ctx.clearRect(
+    0,
+    0,
+    canvas.width / (window.devicePixelRatio || 1),
+    canvas.height / (window.devicePixelRatio || 1)
+  );
+}, [clearVersion]);
+
   function updateCursor() {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
     const { tool } = configRef.current;
 
-    if (tool === "pen") {
-      canvas.style.cursor = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\"><text y=\"20\" font-size=\"20\">✏️</text></svg>') 0 20, auto";
-    } else if (tool === "eraser") {
-      canvas.style.cursor = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\"><text y=\"20\" font-size=\"20\">🧽</text></svg>') 0 20, auto";
-    } else {
-      canvas.style.cursor = "crosshair";
-    }
+
+    canvas.style.cursor = getImoji(tool);
+
   }
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -72,9 +105,9 @@ export default function useCanvasDrawing(
     }
 
     function getStrokeWidth(tool: Tool, base: number) {
-      if (tool === "pen") return base;          // thin
-      if (tool === "highlighter") return base * 3; // thicker
-      return base * 2; // eraser
+      if (tool === "pen") return base;
+      if (tool === "highlighter") return base * 3;
+      return base * 2;
     }
 
     function applyStyle(stroke: Stroke) {
@@ -189,14 +222,6 @@ export default function useCanvasDrawing(
       move(e.offsetX, e.offsetY);
     }
 
-    function touchPoint(t: Touch) {
-      const rect = canvas?.getBoundingClientRect();
-      if (rect) {
-        return { x: t.clientX - rect.left, y: t.clientY - rect.top };
-      }
-      return { x: 0, y: 0 }
-    }
-
     resize();
     const observer = new ResizeObserver(resize);
     observer.observe(video);
@@ -207,15 +232,6 @@ export default function useCanvasDrawing(
     canvas.addEventListener("mouseup", stop);
     canvas.addEventListener("mouseleave", stop);
 
-    canvas.addEventListener("touchstart", e => {
-      const p = touchPoint(e.touches[0]);
-      start(p.x, p.y);
-    });
-    canvas.addEventListener("touchmove", e => {
-      const p = touchPoint(e.touches[0]);
-      move(p.x, p.y);
-    });
-    canvas.addEventListener("touchend", stop);
 
     return () => {
       observer.disconnect();

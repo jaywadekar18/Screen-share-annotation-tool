@@ -31,7 +31,6 @@ function createTrackEndedChannel(
 
     track.addEventListener("ended", handleEnded);
 
-    // unsubscribe
     return () => {
       track.removeEventListener("ended", handleEnded);
     };
@@ -54,10 +53,9 @@ function* watchTrackEnded(
   );
 
   try {
-    // Wait until the browser stops sharing
+
     yield take(channel);
 
-    // 🔑 Sync Redux state
     yield put(stopScreenShare());
   } finally {
     if (yield cancelled()) {
