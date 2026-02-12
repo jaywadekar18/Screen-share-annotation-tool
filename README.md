@@ -1,205 +1,247 @@
-🖊️ Screen Share Annotation Tool
+# 🖥️ Screen Annotation Tool
 
-A browser-based tool to share your screen and draw annotations in real time using pen, highlighter, and eraser tools — built with React, TypeScript, Redux Toolkit, Redux-Saga, and Webpack.
+A browser-based screen sharing and annotation tool built with **React, TypeScript, Redux Toolkit, and Redux-Saga**.
 
-It demonstrates responsive canvas overlay, state management separation, and robust media handling suitable for production-level applications.
+---
 
-🚀 Setup Instructions
-💻 Prerequisites
+## ✨ Overview
+
+The **Screen Annotation Tool** enables users to:
+
+- 📺 Share their screen
+- ✏️ Annotate over live video
+- 🖊 Use Pen and Highlighter tools
+- 🧽 Erase annotations
+- 🎨 Adjust color and stroke width
+- 🗑 Clear all annotations
+- 📐 Resize the browser while maintaining proportional scaling
+
+This project focuses on clean architecture, responsive canvas rendering, and proper media lifecycle management.
+
+---
+
+# 🚀 Setup Instructions
+
+## 💻 Prerequisites
 
 Make sure you have:
 
-Node.js ≥ 16
+- **Node.js ≥ 16**
+- **npm ≥ 8**
+- A modern browser (**Chrome / Edge / Firefox**) that supports `getDisplayMedia`
 
-npm ≥ 8
+Verify versions:
 
-A modern browser (Chrome/Edge/Firefox) for screen sharing
+```bash
+node -v
+npm -v
+```
 
-🔧 Install Dependencies
+---
+
+## 1️⃣ Clone the Repository
+
+```bash
 git clone https://github.com/jaywadekar18/Screen-share-annotation-tool.git
 cd Screen-share-annotation-tool
+```
+
+---
+
+## 2️⃣ Install Dependencies
+
+```bash
 npm install
+```
 
-▶️ Start Development Server
+---
+
+## 3️⃣ Run in Development Mode
+
+```bash
 npm start
+```
 
+Visit:
 
-Navigate to:
-
+```
 http://localhost:3000
+```
 
+---
 
-It opens the app with hot-reload during development.
+## 4️⃣ Build for Production
 
-📦 Build for Production
+```bash
 npm run build
+```
 
+Build output will be generated in:
 
-This outputs optimized assets under the dist/ directory ready for deployment.
+```
+/dist
+```
 
-☁ Deploy to Netlify
+---
 
-Push your repository to GitHub.
+## 🌍 Deployment (Netlify Example)
 
-Create a new site in Netlify.
-
-Set Build command:
-
-npm run build
-
-
-Set Publish directory:
-
-dist
-
+| Setting | Value |
+|----------|--------|
+| Build Command | `npm run build` |
+| Publish Directory | `dist` |
 
 Add SPA redirect:
 
-/* /index.html 200
+```
+/*    /index.html   200
+```
 
-🎨 Canvas Layering & Scaling Approach
+---
 
-Drawing over a live screen feed requires precise handling of coordinate spaces and responsive scaling.
+# 🎨 Canvas Layering & Scaling Approach
 
-📌 Layering Strategy
+Overlaying annotations on a live video requires careful handling of coordinate systems and scaling.
 
-The UI provides two overlapping layers:
+---
 
+## 🧱 Layering Strategy
+
+The application uses a shared container:
+
+```html
 <div class="container">
-  <video id="video" />
-  <canvas id="overlay" />
+  <video />
+  <canvas class="overlay" />
 </div>
+```
 
-
-The <video> displays the screen stream.
-
-The <canvas> sits above the video to capture and render annotations.
-
-CSS ensures that both elements share the same size and position:
-
+```css
 .container { position: relative; }
 video { width: 100%; height: auto; display: block; }
 canvas { position: absolute; top: 0; left: 0; }
+```
 
-📐 Proportional Scaling
+The canvas dynamically resizes to match the rendered video dimensions, ensuring accurate overlay alignment.
 
-When the video resizes (browser resize/orientation changes), the canvas must stay aligned and scaled.
+---
 
-This is achieved through:
+## 📐 Normalized Stroke Coordinates
 
-Normalized Coordinates
+Instead of storing raw pixel values, stroke coordinates are stored in normalized form:
 
-Instead of storing pixel values, each stroke point is stored as a normalized percentage of the video dimensions:
+```ts
+x = offsetX / videoWidth
+y = offsetY / videoHeight
+```
 
-normX = offsetX / videoWidth
-normY = offsetY / videoHeight
+This ensures:
 
+- Proportional scaling
+- Consistent alignment during resize
+- Resolution independence
 
-DPI Awareness
+On redraw, normalized values are mapped back to current video dimensions.
 
-To ensure crisp rendering on high-DPI screens:
+---
 
+## 🖥 High-DPI (Retina) Support
+
+To render crisp lines on high-resolution displays:
+
+```ts
 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+```
 
+This separates logical drawing space from physical pixel density.
 
-This scales the canvas internally while keeping drawing coordinates in CSS pixel space.
+---
 
-Accurate Redraw on Resize
+## 🔁 Resize Handling
 
-On resize:
+When the browser resizes:
 
-The canvas adjusts to match the rendered video size,
+1. Video dimensions are recalculated
+2. Canvas is resized to match the rendered video area
+3. All stored strokes are redrawn using normalized coordinates
 
-All normalized points are mapped back to current video dimensions,
+This prevents distortion, drift, or scaling artifacts.
 
-This ensures drawings scale proportionally without distortion.
+---
 
-🧠 Key Architectural Decisions
-🧩 Separation of Concerns
+# 🧠 Key Architectural Decisions
 
-Redux Toolkit is used to manage declarative UI state:
+## 1️⃣ Separation of Responsibilities
 
-Selected tool (pen/highlighter/eraser)
+| Layer | Responsibility |
+|--------|----------------|
+| React Components | UI structure and layout |
+| Redux Toolkit | Declarative UI state |
+| Redux-Saga | Screen sharing lifecycle & async handling |
+| Canvas Hook | Imperative drawing logic |
 
-Stroke color
+---
 
-Stroke width
+## 2️⃣ Strokes Are Not Stored in Redux
 
-Annotation enable/disable
+Canvas strokes are stored using `useRef` inside the drawing hook.
 
-Clear annotations trigger
+Reasons:
 
-Redux-Saga manages the screen sharing lifecycle:
+- Avoids large Redux payloads
+- Prevents unnecessary re-renders
+- Improves performance
+- Keeps application state lightweight
 
-Requesting permission via getDisplayMedia
+Redux manages UI intent (tool selection, color, clear trigger), not drawing data.
 
-Handling browser-initiated stop events
+---
 
-Dispatching Redux actions on success/error
+## 3️⃣ Clear Canvas Pattern
 
-Canvas drawing logic is encapsulated in a custom hook (useCanvasDrawing), keeping imperative rendering separate from application state.
+Instead of mutating global variables, a version counter is stored in Redux:
 
-📦 Why Canvas Doesn’t Store Strokes in Redux
+```ts
+clearCanvas(state) {
+  state.clearVersion += 1;
+}
+```
 
-Storing raw strokes in Redux would cause:
+The drawing hook listens for this change and clears internal strokes accordingly.
 
-Frequent state updates
+---
 
-Performance bottlenecks
+## 4️⃣ Media Lifecycle via Redux-Saga
 
-Unnecessary re-renders
+Screen sharing is handled using Redux-Saga:
 
-Instead, strokes are kept in mutable refs inside the drawing hook. Redux only signals intent (e.g., clear canvas) with a version counter (clearVersion) that triggers redraw logic.
+- `getDisplayMedia()` is invoked inside a saga
+- Browser stop events are captured via `eventChannel`
+- Redux state updates cleanly when sharing ends
 
-🔁 Clear Canvas via Redux
+This ensures predictable UI state without side-effect leakage.
 
-A clear action increments a counter:
+---
 
-clearCanvas(state) { state.clearVersion += 1; }
+# ⚙️ Tech Stack
 
+- React
+- TypeScript (Strict Mode)
+- Redux Toolkit
+- Redux-Saga
+- Webpack
+- Netlify (Deployment)
 
-Canvas hook listens to this and wipes its internal strokes, without mutating Redux state for stroke data.
+---
 
-This keeps state management clean and performant.
+# 📌 Summary
 
-🎛 Use of EventChannel for Media Events
+This project demonstrates:
 
-redux-saga uses eventChannel to wrap MediaStreamTrack.onended into a Saga signal. This cleanly connects browser events to Redux:
+- Clean separation of concerns
+- Responsive and scalable canvas overlay
+- Proper handling of browser media APIs
+- Production-ready architectural decisions
+- Maintainable and extensible structure
 
-const channel = eventChannel<boolean>(emit => {
-  track.addEventListener("ended", () => emit(true));
-  return () => track.removeEventListener("ended", handler);
-});
-
-
-This avoids global polling or leaks.
-
-🔧 UI & UX Enhancements
-
-Toolbar fixed at bottom for easy access
-
-Emoji cursor indicators based on tool (e.g., ✏️ for pen, 🧽 for eraser)
-
-Responsive controls for color and width
-
-Clear all annotations button
-
-Touch + mouse input support
-
-📌 Notes & Limitations
-
-Screen sharing requires HTTPS (Netlify provides this by default)
-
-Some mobile browsers may not support getDisplayMedia
-
-Current implementation only supports a single shared screen
-
-🏁 Summary
-
-This repository demonstrates:
-
-✔ Clean separation of state, side effects, and rendering
-✔ Scalable, proportional canvas overlay
-✔ Responsive and high DPI drawing
-✔ Professional architectural decisions
-✔ A fully deployable modern frontend tool
+It is built with correctness, scalability, and performance in mind.
