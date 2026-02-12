@@ -4,6 +4,14 @@ A browser-based screen sharing and annotation tool built with **React, TypeScrip
 
 ---
 
+## 🌍 Live Demo
+
+👉 **https://screen-share-annotation-tool.netlify.app/**
+
+_(Screen sharing works only on supported browsers over HTTPS.)_
+
+---
+
 ## ✨ Overview
 
 The **Screen Annotation Tool** enables users to:
